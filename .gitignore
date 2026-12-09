@@ -1,15 +1,44 @@
+## Visual Studio / .NET
 .vs/
 bin/
 obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+artifacts/
+TestResults/
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
-TestResults/
 *.dbmdl
 *.jfm
+*.rsuser
+*.VC.db
+*.VC.VC.opendb
 project.lock.json
 project.fragment.lock.json
-artifacts/
+
+## JetBrains Rider
+.idea/
+*.sln.iml
+
+## Build / publish output
+publish/
+*.pdb
+*.nupkg
+*.snupkg
+
+## OS files
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 .DS_Store
+
+## Logs / temp
+*.log
+*.tmp
