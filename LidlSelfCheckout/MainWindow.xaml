@@ -12,12 +12,13 @@
         Background="{StaticResource Brush.Surface.Canvas}"
         PreviewKeyDown="Window_PreviewKeyDown">
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="4" />
-            <RowDefinition Height="66" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="52" />
-        </Grid.RowDefinitions>
+        <Grid IsEnabled="{Binding IsOperational}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="4" />
+                <RowDefinition Height="66" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="52" />
+            </Grid.RowDefinitions>
 
         <!-- Authentic Top Lidl Brand Hairline Accent (Navy / Yellow / Red) -->
         <Grid Grid.Row="0">
@@ -254,5 +255,9 @@
                 </StackPanel>
             </Grid>
         </Border>
+        </Grid>
+
+        <!-- Full-Screen Irreversible Fatal Crash Screen -->
+        <views:FatalCrashOverlay Visibility="{Binding IsCrashed, Converter={StaticResource BoolToVis}}" />
     </Grid>
 </Window>

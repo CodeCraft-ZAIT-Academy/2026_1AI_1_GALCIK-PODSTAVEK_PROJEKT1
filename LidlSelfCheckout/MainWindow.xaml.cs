@@ -27,6 +27,12 @@ public partial class MainWindow : Window
 
     private void QuickScannerInput_KeyDown(object sender, KeyEventArgs e)
     {
+        if (_viewModel.IsCrashed)
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Enter && _viewModel.QuickScanSubmitCommand.CanExecute(null))
         {
             _viewModel.QuickScanSubmitCommand.Execute(null);
@@ -36,6 +42,15 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (_viewModel.IsCrashed)
+        {
+            if (e.Key == Key.System && e.SystemKey == Key.F4)
+                return;
+
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.F11)
         {
             ToggleFullscreen();

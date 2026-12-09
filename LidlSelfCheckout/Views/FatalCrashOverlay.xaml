@@ -1,0 +1,109 @@
+<UserControl x:Class="LidlSelfCheckout.Views.FatalCrashOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:LidlSelfCheckout.Controls">
+    <Grid Background="{StaticResource Brush.Surface.Bezel}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="6" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Top Danger Accent Strip -->
+        <Rectangle Grid.Row="0" Fill="{StaticResource Brush.Brand.Red}" />
+
+        <!-- Centered Frozen POS Fault Card -->
+        <Border Grid.Row="1"
+                MaxWidth="720"
+                Margin="32"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Background="{StaticResource Brush.Surface.BezelButton}"
+                BorderBrush="{StaticResource Brush.Brand.Red}"
+                BorderThickness="2"
+                CornerRadius="{StaticResource Radius.Lg}"
+                Padding="36">
+            <StackPanel>
+                <!-- Header Row: Out-of-Order Badge + Lidl Logo -->
+                <Grid Margin="0,0,0,22">
+                    <Border Background="{StaticResource Brush.Brand.Red}"
+                            CornerRadius="{StaticResource Radius.Pill}"
+                            Padding="14,6"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="LANE SCO-04 · OUT OF ORDER / AUSSER BETRIEB / MIMO PREVÁDZKY"
+                                   FontFamily="{StaticResource Font.Mono}"
+                                   FontSize="{StaticResource FontSize.Micro}"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource Brush.Ink.OnDark}" />
+                    </Border>
+
+                    <controls:LidlLogoControl Width="48"
+                                              Height="48"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- Headline & Subhead -->
+                <TextBlock Text="Fatal POS System Error"
+                           FontFamily="{StaticResource Font.Display}"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource Brush.Ink.OnDark}"
+                           Margin="0,0,0,10" />
+
+                <TextBlock Text="This self-checkout terminal has crashed and is no longer usable. All inputs are locked — close and restart the application to reboot the lane."
+                           FontFamily="{StaticResource Font.Display}"
+                           FontSize="{StaticResource FontSize.BodyLarge}"
+                           Foreground="{StaticResource Brush.Ink.OnDarkMuted}"
+                           TextWrapping="Wrap"
+                           LineHeight="22"
+                           Margin="0,0,0,24" />
+
+                <!-- Monospace Diagnostic Dump Box -->
+                <Border Background="{StaticResource Brush.Surface.Bezel}"
+                        BorderBrush="{StaticResource Brush.Border.Bezel}"
+                        BorderThickness="1.5"
+                        CornerRadius="{StaticResource Radius.Md}"
+                        Padding="20,16"
+                        Margin="0,0,0,26">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Text="{Binding CrashErrorCode}"
+                                       FontFamily="{StaticResource Font.Mono}"
+                                       FontSize="{StaticResource FontSize.Body}"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource Brush.Brand.Yellow}"
+                                       VerticalAlignment="Center" />
+
+                            <TextBlock Text="{Binding CrashTimestampDisplay}"
+                                       HorizontalAlignment="Right"
+                                       FontFamily="{StaticResource Font.Mono}"
+                                       FontSize="{StaticResource FontSize.Caption}"
+                                       Foreground="{StaticResource Brush.Ink.OnDarkMuted}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border BorderBrush="{StaticResource Brush.Border.Bezel}"
+                                BorderThickness="0,1,0,0"
+                                Padding="0,12,0,0">
+                            <TextBlock Text="{Binding CrashDiagnosticDetails}"
+                                       FontFamily="{StaticResource Font.Mono}"
+                                       FontSize="{StaticResource FontSize.Caption}"
+                                       LineHeight="20"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource Brush.Ink.OnDarkMuted}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Permanently Disabled Footer Control (Zero Interactive Recovery) -->
+                <Button Style="{StaticResource DangerButtonStyle}"
+                        IsEnabled="False"
+                        Height="52"
+                        FontFamily="{StaticResource Font.Mono}"
+                        FontSize="{StaticResource FontSize.Body}"
+                        Content="TERMINAL FROZEN — RESTART APP TO RECOVER" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

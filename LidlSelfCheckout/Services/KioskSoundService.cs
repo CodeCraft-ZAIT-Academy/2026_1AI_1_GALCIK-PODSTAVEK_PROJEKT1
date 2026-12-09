@@ -13,6 +13,7 @@ public sealed class KioskSoundService
     private readonly byte[] _errorBuzzWav;
     private readonly byte[] _successChimeWav;
     private readonly byte[] _softClickWav;
+    private readonly byte[] _fatalCrashWav;
 
     public bool IsMuted { get; set; }
 
@@ -22,12 +23,14 @@ public sealed class KioskSoundService
         _errorBuzzWav = BuildToneWav(new[] { (310.0, 110, 0.36), (0.0, 45, 0.0), (260.0, 140, 0.36) });
         _successChimeWav = BuildToneWav(new[] { (880.0, 80, 0.28), (1174.66, 120, 0.30) });
         _softClickWav = BuildToneWav(new[] { (1320.0, 22, 0.14) });
+        _fatalCrashWav = BuildToneWav(new[] { (240.0, 160, 0.42), (0.0, 35, 0.0), (180.0, 180, 0.42), (0.0, 35, 0.0), (115.0, 340, 0.45) });
     }
 
     public void PlayScanBeep() => PlayWavAsync(_scanBeepWav);
     public void PlayErrorTone() => PlayWavAsync(_errorBuzzWav);
     public void PlaySuccessChime() => PlayWavAsync(_successChimeWav);
     public void PlayTap() => PlayWavAsync(_softClickWav);
+    public void PlayFatalCrashTone() => PlayWavAsync(_fatalCrashWav);
 
     private void PlayWavAsync(byte[] wavBytes)
     {

@@ -37,6 +37,7 @@ public sealed class WpfViewsSmokeTests
                 _ = new AttendantModalOverlay();
                 _ = new PaymentOverlay();
                 _ = new ReceiptOverlay();
+                _ = new FatalCrashOverlay();
             }
             catch (Exception ex)
             {

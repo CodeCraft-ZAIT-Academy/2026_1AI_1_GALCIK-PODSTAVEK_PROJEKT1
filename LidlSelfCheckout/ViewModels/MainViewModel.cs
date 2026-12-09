@@ -11,9 +11,17 @@ public sealed class MainViewModel : ObservableObject
     private readonly ICatalogService _catalogService;
     private readonly KioskSoundService _sound;
     private readonly Random _rng = new();
+    private readonly Func<double> _crashRollProvider;
+    private readonly double _crashChance;
 
     private KioskScreen _currentScreen = KioskScreen.Welcome;
     private ActiveOverlay _activeOverlay = ActiveOverlay.None;
+
+    private bool _isCrashed;
+    private string _crashErrorCode = string.Empty;
+    private string _crashActionName = string.Empty;
+    private string _crashTimestampDisplay = string.Empty;
+    private string _crashDiagnosticDetails = string.Empty;
 
     private string _statusMessage = "Ready — scan an item or select Bakery / Fruit & Veg.";
     private bool _isStatusError;
@@ -51,12 +59,20 @@ public sealed class MainViewModel : ObservableObject
     // Hardware scanner simulator quick bar
     private string _quickScanCode = string.Empty;
 
-    public MainViewModel(ICatalogService catalogService, CheckoutEngine engine, KioskSoundService sound, LocalizationService loc)
+    public MainViewModel(
+        ICatalogService catalogService,
+        CheckoutEngine engine,
+        KioskSoundService sound,
+        LocalizationService loc,
+        Func<double>? crashRollProvider = null,
+        double crashChance = 0.50)
     {
         _catalogService = catalogService;
         Engine = engine;
         _sound = sound;
         Loc = loc;
+        _crashRollProvider = crashRollProvider ?? (() => _rng.NextDouble());
+        _crashChance = Math.Clamp(crashChance, 0.0, 1.0);
 
         Engine.PropertyChanged += (_, _) => OnEngineStateChanged();
         Loc.PropertyChanged += (_, _) =>
@@ -78,8 +94,8 @@ public sealed class MainViewModel : ObservableObject
         };
 
         // Navigation & Header commands
-        StartCheckoutCommand = new RelayCommand(StartCheckout);
-        ReturnToWelcomeCommand = new RelayCommand(ReturnToWelcome, () => !Engine.HasActiveItems);
+        StartCheckoutCommand = new RelayCommand(StartCheckout, () => !IsCrashed);
+        ReturnToWelcomeCommand = new RelayCommand(ReturnToWelcome, () => !IsCrashed && !Engine.HasActiveItems);
         SetLanguageCommand = new RelayCommand(p => SetLanguage(p?.ToString()));
         ToggleMuteCommand = new RelayCommand(ToggleMute);
         SyncLivePricesCommand = new AsyncRelayCommand(SyncLivePricesAsync);
@@ -90,8 +106,8 @@ public sealed class MainViewModel : ObservableObject
         OpenLidlPlusCommand = new RelayCommand(OpenLidlPlus);
         OpenAttendantHelpCommand = new RelayCommand(() => OpenAttendantModal(AttendantReason.StaffHelp));
         UseOwnBagCommand = new RelayCommand(UseOwnBag);
-        ProceedToPaymentCommand = new RelayCommand(ProceedToPayment, () => Engine.CanProceedToPayment);
-        CloseOverlayCommand = new RelayCommand(CloseOverlay, () => !IsPaymentProcessing);
+        ProceedToPaymentCommand = new RelayCommand(ProceedToPayment, () => !IsCrashed && Engine.CanProceedToPayment);
+        CloseOverlayCommand = new RelayCommand(CloseOverlay, () => !IsCrashed && !IsPaymentProcessing);
 
         // Cart line commands
         IncrementLineCommand = new RelayCommand(p => { if (p is CartLineItem line) { _sound.PlayTap(); Engine.IncrementLine(line); } });
@@ -113,7 +129,7 @@ public sealed class MainViewModel : ObservableObject
         });
         IncrementLooseQtyCommand = new RelayCommand(() => { PendingLooseQuantity = Math.Min(24, PendingLooseQuantity + 1); _sound.PlayTap(); });
         DecrementLooseQtyCommand = new RelayCommand(() => { PendingLooseQuantity = Math.Max(1, PendingLooseQuantity - 1); _sound.PlayTap(); });
-        ConfirmLooseProductCommand = new RelayCommand(ConfirmLooseProduct, () => PendingLooseProduct is not null);
+        ConfirmLooseProductCommand = new RelayCommand(ConfirmLooseProduct, () => !IsCrashed && PendingLooseProduct is not null);
 
         // Barcode keypad commands
         AppendBarcodeDigitCommand = new RelayCommand(p =>
@@ -134,7 +150,7 @@ public sealed class MainViewModel : ObservableObject
             }
         });
         ClearBarcodeCommand = new RelayCommand(() => { BarcodeInput = string.Empty; BarcodeLookupStatus = string.Empty; _sound.PlayTap(); });
-        SubmitBarcodeCommand = new AsyncRelayCommand(() => ScanBarcodeStringAsync(BarcodeInput, fromKeypadOverlay: true), () => !string.IsNullOrWhiteSpace(BarcodeInput));
+        SubmitBarcodeCommand = new AsyncRelayCommand(() => ScanBarcodeStringAsync(BarcodeInput, fromKeypadOverlay: true), () => !IsCrashed && !string.IsNullOrWhiteSpace(BarcodeInput));
         FillSampleBarcodeCommand = new RelayCommand(p =>
         {
             if (p is ProductItem item)
@@ -189,8 +205,8 @@ public sealed class MainViewModel : ObservableObject
         StartNewCustomerCommand = new RelayCommand(StartNewCustomer);
 
         // Hardware Simulator Bezel commands
-        ScanRandomRealItemCommand = new RelayCommand(ScanRandomRealItem, () => _catalogService.Items.Count > 0);
-        QuickScanSubmitCommand = new AsyncRelayCommand(() => ScanBarcodeStringAsync(QuickScanCode, fromKeypadOverlay: false), () => !string.IsNullOrWhiteSpace(QuickScanCode));
+        ScanRandomRealItemCommand = new RelayCommand(ScanRandomRealItem, () => !IsCrashed && _catalogService.Items.Count > 0);
+        QuickScanSubmitCommand = new AsyncRelayCommand(() => ScanBarcodeStringAsync(QuickScanCode, fromKeypadOverlay: false), () => !IsCrashed && !string.IsNullOrWhiteSpace(QuickScanCode));
         PlaceItemsOnScaleCommand = new RelayCommand(PlaceItemsOnScale);
         SimulateUnexpectedItemCommand = new RelayCommand(SimulateUnexpectedItem);
         ToggleStrictScaleCommand = new RelayCommand(() =>
@@ -232,6 +248,44 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public bool HasActiveOverlay => ActiveOverlay != ActiveOverlay.None;
+
+    public bool IsCrashed
+    {
+        get => _isCrashed;
+        private set
+        {
+            if (SetProperty(ref _isCrashed, value))
+            {
+                OnPropertyChanged(nameof(IsOperational));
+            }
+        }
+    }
+
+    public bool IsOperational => !IsCrashed;
+
+    public string CrashErrorCode
+    {
+        get => _crashErrorCode;
+        private set => SetProperty(ref _crashErrorCode, value);
+    }
+
+    public string CrashActionName
+    {
+        get => _crashActionName;
+        private set => SetProperty(ref _crashActionName, value);
+    }
+
+    public string CrashTimestampDisplay
+    {
+        get => _crashTimestampDisplay;
+        private set => SetProperty(ref _crashTimestampDisplay, value);
+    }
+
+    public string CrashDiagnosticDetails
+    {
+        get => _crashDiagnosticDetails;
+        private set => SetProperty(ref _crashDiagnosticDetails, value);
+    }
 
     public string StatusMessage
     {
@@ -653,6 +707,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void StartCheckout()
     {
+        if (TryTriggerRandomCrash("Start Checkout", "ERR_POS_SESSION_INIT_0xC0000409")) return;
         _sound.PlayTap();
         CurrentScreen = KioskScreen.Checkout;
         SetStatus("Scan your first item or tap Bakery / Fruit & Veg.");
@@ -660,7 +715,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void ReturnToWelcome()
     {
-        if (Engine.HasActiveItems) return;
+        if (IsCrashed || Engine.HasActiveItems) return;
         _sound.PlayTap();
         ActiveOverlay = ActiveOverlay.None;
         CurrentScreen = KioskScreen.Welcome;
@@ -702,6 +757,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void OpenCatalog(string category)
     {
+        if (IsCrashed) return;
         _sound.PlayTap();
         CurrentScreen = KioskScreen.Checkout;
         PendingLooseProduct = null;
@@ -712,6 +768,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void OpenBarcodeKeypad()
     {
+        if (IsCrashed) return;
         _sound.PlayTap();
         CurrentScreen = KioskScreen.Checkout;
         BarcodeInput = string.Empty;
@@ -721,6 +778,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void OpenLidlPlus()
     {
+        if (IsCrashed) return;
         _sound.PlayTap();
         CurrentScreen = KioskScreen.Checkout;
         ActiveOverlay = ActiveOverlay.LidlPlus;
@@ -728,6 +786,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void OpenAttendantModal(AttendantReason reason)
     {
+        if (IsCrashed) return;
         _sound.PlayTap();
         AttendantReason = reason;
         AttendantPinInput = string.Empty;
@@ -737,7 +796,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void CloseOverlay()
     {
-        if (IsPaymentProcessing) return;
+        if (IsCrashed || IsPaymentProcessing) return;
         _sound.PlayTap();
         PendingLooseProduct = null;
         ActiveOverlay = ActiveOverlay.None;
@@ -745,6 +804,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void SelectCatalogProduct(ProductItem item)
     {
+        if (IsCrashed) return;
         if (item.IsWeighed)
         {
             _sound.PlayTap();
@@ -762,12 +822,13 @@ public sealed class MainViewModel : ObservableObject
         }
 
         AddScannedUnitProduct(item);
-        ActiveOverlay = ActiveOverlay.None;
+        if (!IsCrashed) ActiveOverlay = ActiveOverlay.None;
     }
 
     private void ConfirmLooseProduct()
     {
-        if (PendingLooseProduct is null) return;
+        if (IsCrashed || PendingLooseProduct is null) return;
+        if (TryTriggerRandomCrash($"Weigh / Add Item ({PendingLooseProduct.Name})", "ERR_SCALE_ADC_OVERFLOW_0x0000001E")) return;
         var item = PendingLooseProduct;
 
         CartLineItem line;
@@ -790,6 +851,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void AddScannedUnitProduct(ProductItem item)
     {
+        if (TryTriggerRandomCrash($"Scan Item ({item.Name})", "ERR_SCANNER_BUS_FAULT_0x800705B4")) return;
         CurrentScreen = KioskScreen.Checkout;
         var line = Engine.AddUnitItem(item, 1);
         LastScannedLine = line;
@@ -811,6 +873,7 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task ScanBarcodeStringAsync(string code, bool fromKeypadOverlay)
     {
+        if (IsCrashed) return;
         var clean = (code ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(clean)) return;
 
@@ -851,7 +914,7 @@ public sealed class MainViewModel : ObservableObject
             }
 
             AddScannedUnitProduct(result.Product);
-            if (fromKeypadOverlay) ActiveOverlay = ActiveOverlay.None;
+            if (!IsCrashed && fromKeypadOverlay) ActiveOverlay = ActiveOverlay.None;
         }
         finally
         {
@@ -861,6 +924,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void ScanRandomRealItem()
     {
+        if (IsCrashed) return;
         var barcoded = _catalogService.Items.Where(i => !i.IsLooseItem).ToList();
         if (barcoded.Count == 0) return;
 
@@ -909,12 +973,15 @@ public sealed class MainViewModel : ObservableObject
 
     private void ProceedToPayment()
     {
+        if (IsCrashed) return;
         if (!Engine.HasActiveItems)
         {
             _sound.PlayErrorTone();
             SetStatus("Scan at least one item before paying.", isError: true);
             return;
         }
+
+        if (TryTriggerRandomCrash("Finish & Pay", "ERR_EMV_PINPAD_DEADLOCK_0xE0434352")) return;
 
         if (Engine.IsScaleBlocked)
         {
@@ -1010,7 +1077,7 @@ public sealed class MainViewModel : ObservableObject
 
     private bool CanExecutePayment()
     {
-        if (IsPaymentProcessing || !Engine.CanProceedToPayment || Engine.HasPendingAgeVerification)
+        if (IsCrashed || IsPaymentProcessing || !Engine.CanProceedToPayment || Engine.HasPendingAgeVerification)
             return false;
 
         if (SelectedPaymentMethod == PaymentMethod.Cash)
@@ -1021,7 +1088,7 @@ public sealed class MainViewModel : ObservableObject
 
     private async Task ExecutePaymentAsync()
     {
-        if (!CanExecutePayment()) return;
+        if (IsCrashed || !CanExecutePayment()) return;
 
         IsPaymentProcessing = true;
         _sound.PlayTap();
@@ -1088,5 +1155,43 @@ public sealed class MainViewModel : ObservableObject
     {
         StatusMessage = msg;
         IsStatusError = isError;
+    }
+
+    private bool TryTriggerRandomCrash(string actionName, string faultCode)
+    {
+        if (IsCrashed) return true;
+        if (_crashRollProvider() >= _crashChance) return false;
+
+        CrashActionName = actionName;
+        CrashErrorCode = faultCode;
+        CrashTimestampDisplay = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        CrashDiagnosticDetails =
+            $"Lane: SCO-04\n" +
+            $"Action: {actionName}\n" +
+            $"Fault: {faultCode}\n" +
+            $"Basket: {Engine.ActiveItemCount} item(s) ({Engine.TotalDueDisplay})\n" +
+            $"Scale: {Engine.ActualWeightDisplay} (expected {Engine.ExpectedWeightDisplay})\n" +
+            $"Status: KERNEL HALTED — MANUAL RESTART REQUIRED";
+
+        PendingLooseProduct = null;
+        ActiveOverlay = ActiveOverlay.None;
+        IsCrashed = true;
+        _sound.PlayFatalCrashTone();
+
+        RaiseAllCommandStates();
+        return true;
+    }
+
+    private void RaiseAllCommandStates()
+    {
+        StartCheckoutCommand.RaiseCanExecuteChanged();
+        ProceedToPaymentCommand.RaiseCanExecuteChanged();
+        ExecutePaymentCommand.RaiseCanExecuteChanged();
+        ScanRandomRealItemCommand.RaiseCanExecuteChanged();
+        QuickScanSubmitCommand.RaiseCanExecuteChanged();
+        SubmitBarcodeCommand.RaiseCanExecuteChanged();
+        ConfirmLooseProductCommand.RaiseCanExecuteChanged();
+        CloseOverlayCommand.RaiseCanExecuteChanged();
+        ReturnToWelcomeCommand.RaiseCanExecuteChanged();
     }
 }
