@@ -1,0 +1,193 @@
+<UserControl x:Class="LidlSelfCheckout.Views.LidlPlusOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:LidlSelfCheckout.Controls">
+    <Border Style="{StaticResource KioskCardBorderStyle}"
+            Width="760"
+            MaxHeight="640"
+            VerticalAlignment="Center"
+            HorizontalAlignment="Center"
+            Padding="28">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,20">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{StaticResource Brush.Brand.Navy}"
+                            BorderBrush="{StaticResource Brush.Brand.Yellow}"
+                            BorderThickness="2"
+                            CornerRadius="{StaticResource Radius.Sm}"
+                            Padding="10,6"
+                            Margin="0,0,14,0">
+                        <TextBlock Text="Lidl Plus"
+                                   FontFamily="{StaticResource Font.Display}"
+                                   FontWeight="Black"
+                                   FontSize="16"
+                                   Foreground="{StaticResource Brush.Brand.Yellow}" />
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="Digital Loyalty Card"
+                                   FontFamily="{StaticResource Font.Display}"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource Brush.Ink.Primary}" />
+                        <TextBlock Text="Unlocks real receipt-verified Lidl promotional prices across eligible items."
+                                   FontFamily="{StaticResource Font.Display}"
+                                   FontSize="13"
+                                   Foreground="{StaticResource Brush.Ink.Muted}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Command="{Binding CloseOverlayCommand}"
+                        Padding="16,8"
+                        FontSize="14"
+                        Content="Close" />
+            </Grid>
+
+            <!-- Scannable Digital Member Card Visual -->
+            <Border Grid.Row="1"
+                    Background="{StaticResource Brush.Brand.NavySubtle}"
+                    BorderBrush="{StaticResource Brush.Brand.NavyBorder}"
+                    BorderThickness="1.5"
+                    CornerRadius="{StaticResource Radius.Md}"
+                    Padding="20,16"
+                    Margin="0,0,0,18">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="220" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="HOLD LIDL PLUS QR / CARD OVER SCANNER"
+                                   FontFamily="{StaticResource Font.Mono}"
+                                   FontSize="11.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource Brush.Brand.Navy}" />
+                        <TextBlock Text="Activating Lidl Plus retroactively discounts any eligible items already in your basket."
+                                   FontFamily="{StaticResource Font.Display}"
+                                   FontSize="13.5"
+                                   Foreground="{StaticResource Brush.Ink.Secondary}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,16,0" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1"
+                            Background="{StaticResource Brush.Surface.Card}"
+                            BorderBrush="{StaticResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource Radius.Sm}"
+                            Padding="10,8">
+                        <controls:BarcodeVisualControl Code="LIDLPLUS-EUR-2026" Height="56" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Active Real Open Prices Lidl Plus Deals -->
+            <Grid Grid.Row="2" Margin="0,0,0,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="VERIFIED LIDL PLUS OFFERS IN CURRENT CATALOG"
+                           FontFamily="{StaticResource Font.Mono}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource Brush.Ink.Muted}"
+                           Margin="0,0,0,10" />
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="240">
+                    <ItemsControl ItemsSource="{Binding LidlPlusOfferItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource Brush.Surface.Canvas}"
+                                        BorderBrush="{StaticResource Brush.Border.Subtle}"
+                                        BorderThickness="1"
+                                        CornerRadius="{StaticResource Radius.Sm}"
+                                        Padding="14,10"
+                                        Margin="0,0,0,6">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontFamily="{StaticResource Font.Display}"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource Brush.Ink.Primary}" />
+                                            <TextBlock FontFamily="{StaticResource Font.Mono}"
+                                                       FontSize="11.5"
+                                                       Foreground="{StaticResource Brush.Ink.Muted}">
+                                                <Run Text="{Binding Brand}" />
+                                                <Run Text=" · EAN " />
+                                                <Run Text="{Binding Barcode}" />
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding PriceDisplay}"
+                                                       FontFamily="{StaticResource Font.Mono}"
+                                                       FontSize="13"
+                                                       TextDecorations="Strikethrough"
+                                                       Foreground="{StaticResource Brush.Ink.Muted}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,10,0" />
+                                            <Border Background="{StaticResource Brush.Status.SuccessTint}"
+                                                    BorderBrush="{StaticResource Brush.Status.SuccessBorder}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4"
+                                                    Padding="8,3">
+                                                <TextBlock Text="{Binding LidlPlusPriceDisplay}"
+                                                           FontFamily="{StaticResource Font.Mono}"
+                                                           FontSize="14"
+                                                           FontWeight="Bold"
+                                                           Foreground="{StaticResource Brush.Status.Success}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Action Footer -->
+            <Grid Grid.Row="3">
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        HorizontalAlignment="Left"
+                        Visibility="{Binding Engine.IsLidlPlusActive, Converter={StaticResource BoolToVis}}"
+                        Command="{Binding DeactivateLidlPlusCommand}"
+                        Height="52"
+                        Padding="20,0"
+                        Content="Disconnect Card" />
+
+                <Button Style="{StaticResource YellowAccentButtonStyle}"
+                        HorizontalAlignment="Right"
+                        Visibility="{Binding Engine.IsLidlPlusActive, Converter={StaticResource InvBoolToVis}}"
+                        Command="{Binding ActivateLidlPlusCommand}"
+                        Height="54"
+                        MinWidth="260"
+                        FontSize="16"
+                        Content="Scan &amp; Activate Lidl Plus" />
+
+                <Button Style="{StaticResource PrimaryButtonStyle}"
+                        HorizontalAlignment="Right"
+                        Visibility="{Binding Engine.IsLidlPlusActive, Converter={StaticResource BoolToVis}}"
+                        Command="{Binding CloseOverlayCommand}"
+                        Height="54"
+                        MinWidth="220"
+                        FontSize="16"
+                        Content="Done — Back to Basket" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

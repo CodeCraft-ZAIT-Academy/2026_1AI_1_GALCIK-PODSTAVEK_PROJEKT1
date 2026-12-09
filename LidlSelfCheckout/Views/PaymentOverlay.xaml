@@ -1,0 +1,205 @@
+<UserControl x:Class="LidlSelfCheckout.Views.PaymentOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:LidlSelfCheckout.Controls">
+    <Border Style="{StaticResource KioskCardBorderStyle}"
+            Width="760"
+            VerticalAlignment="Center"
+            HorizontalAlignment="Center"
+            Padding="32">
+        <StackPanel>
+            <!-- Header -->
+            <Grid Margin="0,0,0,22">
+                <StackPanel>
+                    <TextBlock Text="{Binding Loc.PaymentTitle}"
+                               FontFamily="{StaticResource Font.Display}"
+                               FontSize="24"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource Brush.Ink.Primary}" />
+                    <TextBlock FontFamily="{StaticResource Font.Mono}"
+                               FontSize="13"
+                               Foreground="{StaticResource Brush.Ink.Muted}"
+                               Margin="0,4,0,0">
+                        <Run Text="Basket items: " />
+                        <Run Text="{Binding Engine.ActiveItemCount, Mode=OneWay}" />
+                        <Run Text="  ·  EUR (Incl. VAT)" />
+                    </TextBlock>
+                </StackPanel>
+
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Command="{Binding CloseOverlayCommand}"
+                        Padding="18,9"
+                        FontSize="14"
+                        Content="Back to Basket" />
+            </Grid>
+
+            <!-- Amount Due Summary Strip -->
+            <Border Background="{StaticResource Brush.Brand.NavySubtle}"
+                    BorderBrush="{StaticResource Brush.Brand.NavyBorder}"
+                    BorderThickness="1.5"
+                    CornerRadius="{StaticResource Radius.Md}"
+                    Padding="22,16"
+                    Margin="0,0,0,20">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Loc.TotalLabel}"
+                                   FontFamily="{StaticResource Font.Display}"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brush.Brand.Navy}" />
+                        <TextBlock Visibility="{Binding Engine.HasAppliedSavings, Converter={StaticResource BoolToVis}}"
+                                   FontFamily="{StaticResource Font.Mono}"
+                                   FontSize="12.5"
+                                   Foreground="{StaticResource Brush.Status.Success}"
+                                   Margin="0,3,0,0">
+                            <Run Text="Includes Lidl Plus savings: " />
+                            <Run Text="{Binding Engine.TotalSavingsDisplay, Mode=OneWay}" FontWeight="Bold" />
+                        </TextBlock>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Engine.TotalDueDisplay}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               FontFamily="{StaticResource Font.Mono}"
+                               FontSize="34"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource Brush.Brand.Navy}" />
+                </Grid>
+            </Border>
+
+            <!-- Payment Method Selector Tabs -->
+            <UniformGrid Columns="3" Margin="0,0,0,20">
+                <Button Command="{Binding SelectPaymentMethodCommand}"
+                        CommandParameter="CardContactless"
+                        Height="68"
+                        Margin="0,0,8,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedPaymentMethod}" Value="CardContactless">
+                                    <Setter Property="Background" Value="{StaticResource Brush.Brand.Navy}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource Brush.Brand.Navy}" />
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Ink.OnDark}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <TextBlock Text="{Binding Loc.CardPaymentLabel}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+
+                <Button Command="{Binding SelectPaymentMethodCommand}"
+                        CommandParameter="MobilePay"
+                        Height="68"
+                        Margin="4,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedPaymentMethod}" Value="MobilePay">
+                                    <Setter Property="Background" Value="{StaticResource Brush.Brand.Navy}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource Brush.Brand.Navy}" />
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Ink.OnDark}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <TextBlock Text="{Binding Loc.MobilePayLabel}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+
+                <Button Command="{Binding SelectPaymentMethodCommand}"
+                        CommandParameter="Cash"
+                        Height="68"
+                        Margin="8,0,0,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedPaymentMethod}" Value="Cash">
+                                    <Setter Property="Background" Value="{StaticResource Brush.Brand.Navy}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource Brush.Brand.Navy}" />
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Ink.OnDark}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <TextBlock Text="{Binding Loc.CashPaymentLabel}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+            </UniformGrid>
+
+            <!-- CARD / MOBILE TERMINAL INSTRUCTION PANEL -->
+            <Border Visibility="{Binding IsElectronicPaymentSelected, Converter={StaticResource BoolToVis}}"
+                    Background="{StaticResource Brush.Surface.Canvas}"
+                    BorderBrush="{StaticResource Brush.Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Md}"
+                    Padding="24,20"
+                    Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="CONTACTLESS / EMV TERMINAL READY"
+                               FontFamily="{StaticResource Font.Mono}"
+                               FontSize="12"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource Brush.Brand.Navy}" />
+                    <TextBlock Text="Tap Visa, Mastercard, Debit Card, Apple Pay, Google Pay, or Lidl Pay on the PIN pad to authorize payment."
+                               FontFamily="{StaticResource Font.Display}"
+                               FontSize="14"
+                               Foreground="{StaticResource Brush.Ink.Secondary}"
+                               TextWrapping="Wrap"
+                               Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding PaymentStatusMessage}"
+                               Visibility="{Binding PaymentStatusMessage, Converter={StaticResource StringNotEmptyToVis}}"
+                               FontFamily="{StaticResource Font.Mono}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource Brush.Status.Success}"
+                               Margin="0,12,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- CASH (EUR) TENDER PANEL -->
+            <Border Visibility="{Binding IsCashPaymentSelected, Converter={StaticResource BoolToVis}}"
+                    Background="{StaticResource Brush.Surface.Canvas}"
+                    BorderBrush="{StaticResource Brush.Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Md}"
+                    Padding="20"
+                    Margin="0,0,0,20">
+                <StackPanel>
+                    <UniformGrid Columns="3" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="INSERTED" FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="{StaticResource Brush.Ink.Muted}" />
+                            <TextBlock Text="{Binding CashInsertedDisplay}" FontFamily="{StaticResource Font.Mono}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Brush.Ink.Primary}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="REMAINING" FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="{StaticResource Brush.Ink.Muted}" />
+                            <TextBlock Text="{Binding CashRemainingDisplay}" FontFamily="{StaticResource Font.Mono}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Brush.Brand.Red}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="CHANGE DUE" FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="{StaticResource Brush.Ink.Muted}" />
+                            <TextBlock Text="{Binding CashChangeDisplay}" FontFamily="{StaticResource Font.Mono}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Brush.Status.Success}" />
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <UniformGrid Columns="4" Rows="2">
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding AddCashTenderCommand}" CommandParameter="0.50" Content="+€0.50" Margin="0,0,6,6" Padding="8,10" FontFamily="{StaticResource Font.Mono}" FontSize="14" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding AddCashTenderCommand}" CommandParameter="1.00" Content="+€1.00" Margin="3,0,3,6" Padding="8,10" FontFamily="{StaticResource Font.Mono}" FontSize="14" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding AddCashTenderCommand}" CommandParameter="2.00" Content="+€2.00" Margin="3,0,3,6" Padding="8,10" FontFamily="{StaticResource Font.Mono}" FontSize="14" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding AddCashTenderCommand}" CommandParameter="5.00" Content="+€5" Margin="6,0,0,6" Padding="8,10" FontFamily="{StaticResource Font.Mono}" FontSize="14" />
+
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding AddCashTenderCommand}" CommandParameter="10.00" Content="+€10" Margin="0,4,6,0" Padding="8,10" FontFamily="{StaticResource Font.Mono}" FontSize="14" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding AddCashTenderCommand}" CommandParameter="20.00" Content="+€20" Margin="3,4,3,0" Padding="8,10" FontFamily="{StaticResource Font.Mono}" FontSize="14" />
+                        <Button Style="{StaticResource YellowAccentButtonStyle}" Command="{Binding SetExactCashCommand}" Content="Exact" Margin="3,4,3,0" Padding="8,10" FontSize="14" />
+                        <Button Style="{StaticResource DangerOutlineButtonStyle}" Command="{Binding ResetCashTenderCommand}" Content="Reset" Margin="6,4,0,0" Padding="8,10" FontSize="14" />
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+
+            <!-- Primary Execute Payment Button (with Loading State) -->
+            <Button Style="{StaticResource SuccessButtonStyle}"
+                    Command="{Binding ExecutePaymentCommand}"
+                    controls:ButtonAssist.IsLoading="{Binding IsPaymentProcessing}"
+                    Height="62"
+                    FontSize="19"
+                    Content="Confirm &amp; Pay Now" />
+        </StackPanel>
+    </Border>
+</UserControl>
