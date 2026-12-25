@@ -258,6 +258,6 @@
         </Grid>
 
         <!-- Full-Screen Irreversible Fatal Crash Screen -->
-        <views:FatalCrashOverlay Visibility="{Binding IsCrashed, Converter={StaticResource BoolToVis}}" />
+        <views:FatalCrashOverlay Visibility="Collapsed"/>
     </Grid>
 </Window>
